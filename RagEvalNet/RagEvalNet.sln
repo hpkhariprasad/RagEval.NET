@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -10,6 +10,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RagEval.Samples", "samples\RagEval.Samples\RagEval.Samples.csproj", "{5227D6F1-7415-43F6-A5F1-5C228F34B6FE}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RagEval.Extensions.AI", "src\RagEval.Extensions.AI\RagEval.Extensions.AI.csproj", "{EDDA1D54-E60E-4A17-85D8-5D3A01ABB623}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{A745803B-E7DB-43D4-B3C5-AED2E01CC025}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RagEval.Cli", "src\RagEval.Cli\RagEval.Cli.csproj", "{013251EB-153B-45FF-80EE-719DD1CE7379}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -33,11 +37,18 @@ Global
 		{EDDA1D54-E60E-4A17-85D8-5D3A01ABB623}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{EDDA1D54-E60E-4A17-85D8-5D3A01ABB623}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{EDDA1D54-E60E-4A17-85D8-5D3A01ABB623}.Release|Any CPU.Build.0 = Release|Any CPU
+		{013251EB-153B-45FF-80EE-719DD1CE7379}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{013251EB-153B-45FF-80EE-719DD1CE7379}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{013251EB-153B-45FF-80EE-719DD1CE7379}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{013251EB-153B-45FF-80EE-719DD1CE7379}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {E62C85BA-B4C2-4EA0-B4B9-89F28EF1DA6D}
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{013251EB-153B-45FF-80EE-719DD1CE7379} = {A745803B-E7DB-43D4-B3C5-AED2E01CC025}
 	EndGlobalSection
 EndGlobal

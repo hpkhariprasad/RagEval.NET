@@ -8,7 +8,8 @@ public class CsvExporterTests
 {
     private const string ExpectedHeader =
         "Question,Answer,Faithfulness,AnswerRelevance,ContextPrecision,ContextRecall," +
-        "FaithfulnessReasoning,AnswerRelevanceReasoning,ContextPrecisionReasoning,ContextRecallReasoning";
+        "FaithfulnessReasoning,AnswerRelevanceReasoning,ContextPrecisionReasoning,ContextRecallReasoning," +
+        "Errors,JudgeCalls,InputTokens,OutputTokens,DurationMs";
 
     private static RagEvaluationResult CreateResult(
         string question = "What is the notice period?",
