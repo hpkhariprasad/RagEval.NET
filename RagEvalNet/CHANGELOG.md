@@ -5,7 +5,34 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.2.0] - 2026-12-13
+## [2.0.0] - 2026-12-13
+
+### Breaking changes
+
+These change existing behaviour. The first three affect most users.
+
+- **Judge failures are no longer silent null scores.** Built-in metric evaluators no longer catch
+  exceptions thrown by the judge. When evaluating through `RagEvaluator`, a failed judge request
+  (after retries) still yields a null score, but the error is now recorded in
+  `RagEvaluationResult.Errors` and named in threshold failures. Code that calls an evaluator
+  directly (e.g. `new FaithfulnessEvaluator().EvaluateAsync(...)`) now sees the judge's exception;
+  unparseable replies still return a null score.
+- **Retries are on by default.** Failed judge requests are retried up to 3 attempts with
+  exponential backoff, so a run against a failing provider takes longer before reporting errors.
+  Restore the old behaviour with `.WithRetryPolicy(RetryPolicy.None)`.
+- **`WithMaxConcurrency` now caps judge requests across every input, metric and claim.**
+  Previously it only limited how many metrics ran at once, so a batch could send far more
+  requests than the configured number. Runs with the same setting may now be slower but stay
+  inside rate limits; raise the value if you relied on the old throughput.
+- **Thresholds are validated at `Build()`.** A threshold for a metric that is not evaluated now
+  throws `InvalidOperationException` instead of failing every result.
+- **CSV export columns (schema 1.1).** `Errors`, `JudgeCalls`, `InputTokens`, `OutputTokens`,
+  `DurationMs` and a score/reasoning column pair per opt-in or custom metric are appended after
+  the existing columns. Consumers that check the exact header row need updating; column positions
+  of the existing columns are unchanged.
+- **`IMetricEvaluator` gained `HigherIsBetter`** (a default interface member returning true), and
+  `RagEvaluationResult`'s four typed score properties are now views over the new `Scores`
+  dictionary. Existing implementations and object initialisers keep compiling.
 
 ### Added
 
@@ -43,16 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `WithMaxConcurrency` now caps judge requests across every input, metric and claim. Previously
-  it only limited how many metrics ran at once, so a batch could send far more requests than the
-  configured limit.
-- Built-in metric evaluators no longer catch exceptions thrown by the judge. `RagEvaluator`
-  records them in `RagEvaluationResult.Errors` instead. Code that calls an evaluator directly now
-  sees the judge's exception; unparseable replies still return a null score.
 - JSON export schema 1.1 (additive): results gain `scores`, `errors` and `usage`; the summary
-  gains `averages`, `resultsWithErrors` and `usage`. CSV schema 1.1 appends `Errors`,
-  `JudgeCalls`, `InputTokens`, `OutputTokens`, `DurationMs` and a score/reasoning column pair per
-  opt-in or custom metric.
+  gains `averages`, `resultsWithErrors` and `usage`. Schema 1.0 documents still load.
 - `MetricNames` is now public.
 - README: Claude examples use the current model IDs, and the Codecov badge points at this repository.
 - The publish workflow now packs RagEval.Extensions.AI and RagEval.Cli as well as RagEval.NET.

@@ -59,6 +59,14 @@ item.
 dotnet add package RagEval.NET
 ```
 
+### Upgrading from 1.x
+
+2.0 is source-compatible for typical use, but changes three behaviours: judge failures are
+recorded in `result.Errors` rather than silently scoring `null`, failed judge requests are retried
+by default (`.WithRetryPolicy(RetryPolicy.None)` turns this off), and `WithMaxConcurrency` now
+caps every judge request, not just concurrent metrics. CSV exports gain columns after the existing
+ones. See the [changelog](https://github.com/hpkhariprasad/RagEval.NET/blob/main/RagEvalNet/CHANGELOG.md) for the full list.
+
 ## Quickstart
 
 ```csharp
