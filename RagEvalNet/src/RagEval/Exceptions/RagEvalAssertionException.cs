@@ -93,7 +93,10 @@ public class RagEvalAssertionException : Exception
             return "assertion evaluated to false";
         }
 
-        IEnumerable<string> parts = metricNames.Select(name => $"{name} = {FormatScore(GetResultMetric(result, name))}");
+        IEnumerable<string> parts = metricNames.Select(name =>
+            result.Errors.ContainsKey(name)
+                ? $"{name} = {FormatScore(GetResultMetric(result, name))} (judge error)"
+                : $"{name} = {FormatScore(GetResultMetric(result, name))}");
         return string.Join(", ", parts);
     }
 
@@ -115,7 +118,7 @@ public class RagEvalAssertionException : Exception
         nameof(RagEvaluationResult.AnswerRelevance) => result.AnswerRelevance,
         nameof(RagEvaluationResult.ContextPrecision) => result.ContextPrecision,
         nameof(RagEvaluationResult.ContextRecall) => result.ContextRecall,
-        _ => null
+        _ => result.Score(metricName)
     };
 
     private static double? GetSummaryMetric(RagEvaluationSummary summary, string metricName) => metricName switch
@@ -124,7 +127,7 @@ public class RagEvalAssertionException : Exception
         nameof(RagEvaluationSummary.AvgAnswerRelevance) => summary.AvgAnswerRelevance,
         nameof(RagEvaluationSummary.AvgContextPrecision) => summary.AvgContextPrecision,
         nameof(RagEvaluationSummary.AvgContextRecall) => summary.AvgContextRecall,
-        _ => null
+        _ => summary.Average(metricName)
     };
 
     private static string FormatScore(double? score) =>

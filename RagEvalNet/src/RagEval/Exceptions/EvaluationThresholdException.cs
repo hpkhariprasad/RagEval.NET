@@ -22,20 +22,43 @@ public class EvaluationThresholdException : Exception
     public Dictionary<string, (double Required, double Actual)> Failures { get; }
 
     /// <summary>
+    /// Metrics in <see cref="Failures"/> whose threshold is a maximum (lower is better), so
+    /// <c>Required</c> is the highest acceptable score rather than the lowest.
+    /// </summary>
+    public IReadOnlySet<string> MaximumThresholdMetrics { get; }
+
+    /// <summary>
     /// Creates an exception describing the given threshold failures.
     /// </summary>
     public EvaluationThresholdException(
         RagEvaluationResult result,
         EvaluationThresholds thresholds,
         Dictionary<string, (double Required, double Actual)> failures)
-        : base(BuildMessage(failures))
+        : this(result, thresholds, failures, null)
+    {
+    }
+
+    /// <summary>
+    /// Creates an exception describing the given threshold failures, where the metrics in
+    /// <paramref name="maximumThresholdMetrics"/> failed by exceeding a maximum.
+    /// </summary>
+    public EvaluationThresholdException(
+        RagEvaluationResult result,
+        EvaluationThresholds thresholds,
+        Dictionary<string, (double Required, double Actual)> failures,
+        IReadOnlySet<string>? maximumThresholdMetrics)
+        : base(BuildMessage(failures, maximumThresholdMetrics ?? new HashSet<string>(), result))
     {
         Result = result;
         Thresholds = thresholds;
         Failures = failures;
+        MaximumThresholdMetrics = maximumThresholdMetrics ?? new HashSet<string>();
     }
 
-    private static string BuildMessage(Dictionary<string, (double Required, double Actual)> failures)
+    private static string BuildMessage(
+        Dictionary<string, (double Required, double Actual)> failures,
+        IReadOnlySet<string> maximumThresholdMetrics,
+        RagEvaluationResult result)
     {
         IEnumerable<string> lines = failures.Select(failure =>
         {
@@ -44,7 +67,13 @@ public class EvaluationThresholdException : Exception
                 ? "N/A (no score)"
                 : failure.Value.Actual.ToString("F2", CultureInfo.InvariantCulture);
 
-            return $"{failure.Key} below threshold: required {required}, actual {actual}";
+            string line = maximumThresholdMetrics.Contains(failure.Key)
+                ? $"{failure.Key} above threshold: maximum {required}, actual {actual}"
+                : $"{failure.Key} below threshold: required {required}, actual {actual}";
+
+            return result.Errors.TryGetValue(failure.Key, out string? error)
+                ? $"{line} (judge error: {error})"
+                : line;
         });
 
         return string.Join(Environment.NewLine, lines);

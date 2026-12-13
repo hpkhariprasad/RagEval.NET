@@ -1,4 +1,3 @@
-using System.Text.Json;
 using RagEval.Judges;
 using RagEval.Models;
 using RagEval.Prompts;
@@ -11,8 +10,6 @@ namespace RagEval.Metrics;
 /// </summary>
 public sealed class ContextRecallEvaluator : IMetricEvaluator
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
     /// <inheritdoc />
     public string MetricName => MetricNames.ContextRecall;
 
@@ -27,23 +24,14 @@ public sealed class ContextRecallEvaluator : IMetricEvaluator
             return new MetricEvaluationOutcome(null, "GroundTruth was not provided; context recall was not evaluated.");
         }
 
-        List<string> claims;
-        try
+        JudgeJsonResult<ClaimsResponse> extraction = await judge.CompleteJsonAsync<ClaimsResponse>(
+            string.Format(MetricPrompts.ContextRecallClaimExtraction, input.GroundTruth), ct).ConfigureAwait(false);
+        if (!extraction.Success)
         {
-            string extractionPrompt = string.Format(MetricPrompts.ContextRecallClaimExtraction, input.GroundTruth);
-            string extractionResponse = await judge.CompleteAsync(MetricPrompts.JsonOnlySystemPrompt, extractionPrompt, ct).ConfigureAwait(false);
-            ClaimsResponse? parsed = JsonSerializer.Deserialize<ClaimsResponse>(extractionResponse, JsonOptions);
-            claims = parsed?.Claims ?? [];
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            return new MetricEvaluationOutcome(null, $"Failed to parse claim extraction response: {ex.Message}");
+            return new MetricEvaluationOutcome(null, $"Failed to parse claim extraction response: {extraction.Error}");
         }
 
+        List<string> claims = extraction.Value!.Claims ?? [];
         if (claims.Count == 0)
         {
             return new MetricEvaluationOutcome(null, "No factual claims were extracted from the ground truth.");
@@ -57,33 +45,20 @@ public sealed class ContextRecallEvaluator : IMetricEvaluator
         {
             ct.ThrowIfCancellationRequested();
 
-            try
+            JudgeJsonResult<ClaimCoverageResponse> coverage = await judge.CompleteJsonAsync<ClaimCoverageResponse>(
+                string.Format(MetricPrompts.ContextRecallClaimCoverage, claim, context), ct).ConfigureAwait(false);
+            if (!coverage.Success)
             {
-                string coveragePrompt = string.Format(MetricPrompts.ContextRecallClaimCoverage, claim, context);
-                string coverageResponse = await judge.CompleteAsync(MetricPrompts.JsonOnlySystemPrompt, coveragePrompt, ct).ConfigureAwait(false);
-                ClaimCoverageResponse? coverage = JsonSerializer.Deserialize<ClaimCoverageResponse>(coverageResponse, JsonOptions);
-
-                if (coverage is null)
-                {
-                    return new MetricEvaluationOutcome(null, $"Failed to parse claim coverage response for claim: \"{claim}\".");
-                }
-
-                if (coverage.Covered)
-                {
-                    coveredCount++;
-                }
-                else
-                {
-                    uncoveredClaims.Add($"\"{claim}\" ({coverage.Reason})");
-                }
+                return new MetricEvaluationOutcome(null, $"Failed to parse claim coverage response for claim \"{claim}\": {coverage.Error}");
             }
-            catch (OperationCanceledException)
+
+            if (coverage.Value!.Covered)
             {
-                throw;
+                coveredCount++;
             }
-            catch (Exception ex)
+            else
             {
-                return new MetricEvaluationOutcome(null, $"Failed to parse claim coverage response for claim \"{claim}\": {ex.Message}");
+                uncoveredClaims.Add($"\"{claim}\" ({coverage.Value.Reason})");
             }
         }
 
@@ -95,7 +70,7 @@ public sealed class ContextRecallEvaluator : IMetricEvaluator
         return new MetricEvaluationOutcome(score, reasoning);
     }
 
-    private sealed record ClaimsResponse(List<string> Claims);
+    private sealed record ClaimsResponse(List<string>? Claims);
 
-    private sealed record ClaimCoverageResponse(bool Covered, string Reason);
+    private sealed record ClaimCoverageResponse(bool Covered, string? Reason);
 }

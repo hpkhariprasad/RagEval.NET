@@ -8,7 +8,7 @@ namespace RagEval.Extensions.AI;
 /// allowing RagEval.NET to use Anthropic Claude, Azure OpenAI, OpenAI, Ollama, Mistral, or any other
 /// provider that has an <see cref="IChatClient"/> implementation as the evaluation judge.
 /// </summary>
-public sealed class ExtensionsAIJudge : ILlmJudge
+public sealed class ExtensionsAIJudge : IUsageReportingJudge
 {
     private readonly IChatClient _chatClient;
 
@@ -21,7 +21,11 @@ public sealed class ExtensionsAIJudge : ILlmJudge
     }
 
     /// <inheritdoc />
-    public async Task<string> CompleteAsync(string systemPrompt, string userPrompt, CancellationToken ct = default)
+    public async Task<string> CompleteAsync(string systemPrompt, string userPrompt, CancellationToken ct = default) =>
+        (await CompleteWithUsageAsync(systemPrompt, userPrompt, ct).ConfigureAwait(false)).Text;
+
+    /// <inheritdoc />
+    public async Task<JudgeCompletion> CompleteWithUsageAsync(string systemPrompt, string userPrompt, CancellationToken ct = default)
     {
         List<ChatMessage> messages =
         [
@@ -30,6 +34,6 @@ public sealed class ExtensionsAIJudge : ILlmJudge
         ];
 
         ChatResponse response = await _chatClient.GetResponseAsync(messages, cancellationToken: ct).ConfigureAwait(false);
-        return response.Text;
+        return new JudgeCompletion(response.Text, response.Usage?.InputTokenCount, response.Usage?.OutputTokenCount);
     }
 }

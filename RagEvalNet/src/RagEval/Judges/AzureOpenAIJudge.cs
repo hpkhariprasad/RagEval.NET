@@ -7,7 +7,7 @@ namespace RagEval.Judges;
 /// <summary>
 /// <see cref="ILlmJudge"/> implementation backed by an Azure OpenAI chat completion deployment.
 /// </summary>
-public sealed class AzureOpenAIJudge : ILlmJudge
+public sealed class AzureOpenAIJudge : IUsageReportingJudge
 {
     private readonly ChatClient _chatClient;
 
@@ -28,7 +28,11 @@ public sealed class AzureOpenAIJudge : ILlmJudge
     }
 
     /// <inheritdoc />
-    public async Task<string> CompleteAsync(string systemPrompt, string userPrompt, CancellationToken ct = default)
+    public async Task<string> CompleteAsync(string systemPrompt, string userPrompt, CancellationToken ct = default) =>
+        (await CompleteWithUsageAsync(systemPrompt, userPrompt, ct).ConfigureAwait(false)).Text;
+
+    /// <inheritdoc />
+    public async Task<JudgeCompletion> CompleteWithUsageAsync(string systemPrompt, string userPrompt, CancellationToken ct = default)
     {
         List<ChatMessage> messages =
         [
@@ -37,6 +41,6 @@ public sealed class AzureOpenAIJudge : ILlmJudge
         ];
 
         ChatCompletion completion = await _chatClient.CompleteChatAsync(messages, cancellationToken: ct).ConfigureAwait(false);
-        return completion.Content.Count > 0 ? completion.Content[0].Text : string.Empty;
+        return OpenAIChatHelper.ToJudgeCompletion(completion);
     }
 }

@@ -10,12 +10,6 @@ namespace RagEval.Export;
 /// </summary>
 public sealed class JsonRagEvalExporter : IRagEvalExporter
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
-
     /// <inheritdoc />
     public async Task ExportAsync(IReadOnlyList<RagEvaluationResult> results, string filePath, CancellationToken ct = default)
     {
@@ -32,7 +26,7 @@ public sealed class JsonRagEvalExporter : IRagEvalExporter
             Results = results
         };
 
-        string json = JsonSerializer.Serialize(export, SerializerOptions);
+        string json = JsonSerializer.Serialize(export, RagEvalJsonExport.SerializerOptions);
 
         await using StreamWriter writer = new(filePath, append: false);
         await writer.WriteAsync(json.AsMemory(), ct).ConfigureAwait(false);

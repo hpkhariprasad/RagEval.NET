@@ -1,4 +1,3 @@
-using System.Text.Json;
 using RagEval.Judges;
 using RagEval.Models;
 using RagEval.Prompts;
@@ -11,8 +10,6 @@ namespace RagEval.Metrics;
 /// </summary>
 public sealed class ContextPrecisionEvaluator : IMetricEvaluator
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
     /// <inheritdoc />
     public string MetricName => MetricNames.ContextPrecision;
 
@@ -34,33 +31,20 @@ public sealed class ContextPrecisionEvaluator : IMetricEvaluator
         {
             ct.ThrowIfCancellationRequested();
 
-            try
+            JudgeJsonResult<ChunkUsefulnessResponse> usefulness = await judge.CompleteJsonAsync<ChunkUsefulnessResponse>(
+                string.Format(MetricPrompts.ContextPrecisionChunkUsefulness, input.Question, chunk), ct).ConfigureAwait(false);
+            if (!usefulness.Success)
             {
-                string prompt = string.Format(MetricPrompts.ContextPrecisionChunkUsefulness, input.Question, chunk);
-                string response = await judge.CompleteAsync(MetricPrompts.JsonOnlySystemPrompt, prompt, ct).ConfigureAwait(false);
-                ChunkUsefulnessResponse? usefulness = JsonSerializer.Deserialize<ChunkUsefulnessResponse>(response, JsonOptions);
-
-                if (usefulness is null)
-                {
-                    return new MetricEvaluationOutcome(null, $"Failed to parse chunk usefulness response for chunk: \"{Truncate(chunk)}\".");
-                }
-
-                if (usefulness.Useful)
-                {
-                    usefulCount++;
-                }
-                else
-                {
-                    noiseChunks.Add($"\"{Truncate(chunk)}\" ({usefulness.Reason})");
-                }
+                return new MetricEvaluationOutcome(null, $"Failed to parse chunk usefulness response for chunk \"{Truncate(chunk)}\": {usefulness.Error}");
             }
-            catch (OperationCanceledException)
+
+            if (usefulness.Value!.Useful)
             {
-                throw;
+                usefulCount++;
             }
-            catch (Exception ex)
+            else
             {
-                return new MetricEvaluationOutcome(null, $"Failed to parse chunk usefulness response for chunk \"{Truncate(chunk)}\": {ex.Message}");
+                noiseChunks.Add($"\"{Truncate(chunk)}\" ({usefulness.Value.Reason})");
             }
         }
 
@@ -74,5 +58,5 @@ public sealed class ContextPrecisionEvaluator : IMetricEvaluator
 
     private static string Truncate(string text) => text.Length <= 80 ? text : string.Concat(text.AsSpan(0, 80), "...");
 
-    private sealed record ChunkUsefulnessResponse(bool Useful, string Reason);
+    private sealed record ChunkUsefulnessResponse(bool Useful, string? Reason);
 }

@@ -136,4 +136,125 @@ public static class MetricPrompts
           "reason": "brief explanation"
         }}
         """;
+
+    /// <summary>
+    /// Classifies each claim in a JSON array as supported or not by a reference text. Used by the
+    /// answer correctness and noise sensitivity metrics, in both directions (answer vs. ground truth,
+    /// ground truth vs. answer, answer vs. context).
+    /// </summary>
+    public const string ClaimsSupportedByReference = """
+        For each claim in the following JSON array, determine whether it is supported by the
+        reference text. A claim is supported only if the reference states it or it can be directly
+        inferred from the reference without additional assumptions. A claim that contradicts the
+        reference is not supported.
+
+        Claims:
+        {0}
+
+        Reference:
+        "{1}"
+
+        Respond with valid JSON only, matching exactly this schema, with exactly one verdict per
+        claim, in the same order as the claims:
+        {{
+          "verdicts": [
+            {{ "claim": "claim 1", "supported": true, "reason": "brief explanation" }}
+          ]
+        }}
+        """;
+
+    /// <summary>Extracts the named entities from a text, used by the context entity recall metric.</summary>
+    public const string EntityExtraction = """
+        Extract the distinct named entities from the following text: people, organisations,
+        places, products, dates, quantities, amounts, identifiers, and other specific facts that a
+        reader would need to reproduce it. Write each entity as it appears in the text.
+
+        Text:
+        "{0}"
+
+        Respond with valid JSON only, matching exactly this schema:
+        {{
+          "entities": ["entity 1", "entity 2"]
+        }}
+
+        If the text contains no entities, return an empty array.
+        """;
+
+    /// <summary>Decides which ground-truth entities appear in a context, used by the context entity recall metric.</summary>
+    public const string EntityCoverage = """
+        For each entity in the following JSON array, determine whether it is mentioned in the
+        context, allowing for different wording of the same entity (for example "30 days" and
+        "thirty days", or "IBM" and "International Business Machines").
+
+        Entities:
+        {0}
+
+        Context:
+        "{1}"
+
+        Respond with valid JSON only, matching exactly this schema, with exactly one verdict per
+        entity, in the same order as the entities:
+        {{
+          "verdicts": [
+            {{ "entity": "entity 1", "present": true }}
+          ]
+        }}
+        """;
+
+    /// <summary>
+    /// Scores an answer against a user-supplied rubric on a 1-5 scale, used by
+    /// <see cref="Metrics.RubricMetricEvaluator"/>.
+    /// </summary>
+    public const string RubricScoring = """
+        Evaluate the answer produced by a retrieval-augmented generation system against the
+        following criteria.
+
+        Criteria:
+        {0}
+
+        Question:
+        "{1}"
+
+        Answer:
+        "{2}"
+
+        Retrieved context:
+        "{3}"
+
+        Reference answer:
+        "{4}"
+
+        Score how well the answer meets the criteria on an integer scale from 1 (does not meet
+        them at all) to 5 (fully meets them). Use only the criteria above.
+
+        Respond with valid JSON only, matching exactly this schema:
+        {{
+          "score": 5,
+          "reason": "brief explanation"
+        }}
+        """;
+
+    /// <summary>Generates question/answer pairs from a document chunk, used by <see cref="Generation.RagTestsetGenerator"/>.</summary>
+    public const string TestsetGeneration = """
+        You are building an evaluation dataset for a retrieval-augmented generation system. Write
+        {0} distinct question(s) that a real user might ask and that can be answered completely
+        and only from the following passage, with the reference answer to each.
+
+        Vary the questions: include direct factual lookups and, where the passage allows it,
+        questions that need two facts from the passage to be combined. Do not refer to "the
+        passage" or "the text" in the questions. Answers must be complete sentences, use only
+        information from the passage, and be no longer than necessary.
+
+        Passage:
+        "{1}"
+
+        Respond with valid JSON only, matching exactly this schema:
+        {{
+          "pairs": [
+            {{ "question": "question 1", "answer": "reference answer 1" }}
+          ]
+        }}
+
+        If the passage contains no answerable facts, return an empty array.
+        """;
 }

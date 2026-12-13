@@ -133,6 +133,22 @@ public static class RagEvalAssertionExtensions
             return visitor._metricNames;
         }
 
+        protected override Expression VisitMethodCall(MethodCallExpression node)
+        {
+            // m.Score("Name") / s.Average("Name") with a constant metric name.
+            if (node.Object == _parameter
+                && node.Method.Name is nameof(RagEvaluationResult.Score) or nameof(RagEvaluationSummary.Average)
+                && node.Type == typeof(double?)
+                && node.Arguments.Count == 1
+                && node.Arguments[0] is ConstantExpression { Value: string metricName }
+                && !_metricNames.Contains(metricName))
+            {
+                _metricNames.Add(metricName);
+            }
+
+            return base.VisitMethodCall(node);
+        }
+
         protected override Expression VisitMember(MemberExpression node)
         {
             if (node.Expression == _parameter && node.Type == typeof(double?) && !_metricNames.Contains(node.Member.Name))

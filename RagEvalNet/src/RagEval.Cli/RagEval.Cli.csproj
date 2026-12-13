@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RagEval.Cli</RootNamespace>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>rageval</ToolCommandName>
+    <PackageId>RagEval.Cli</PackageId>
+    <Version>2.0.0</Version>
+    <Authors>Hari Prasad Kasavajjala</Authors>
+    <Copyright>Copyright © 2026 Hari Prasad Kasavajjala</Copyright>
+    <Description>
+      Command-line RAG quality gate for RagEval.NET: evaluate a dataset with an LLM judge, compare
+      against a baseline, and write JSON, CSV, Markdown or HTML reports. Exits non-zero when quality
+      regresses, so it drops straight into CI without writing test code.
+    </Description>
+    <PackageTags>rag;evaluation;llm;cli;dotnet-tool;ci;quality-gate;ragas</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <RepositoryUrl>https://github.com/hpkhariprasad/RagEval.NET</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/hpkhariprasad/RagEval.NET</PackageProjectUrl>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RagEval\RagEval.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RagEval.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\assets\icon.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
