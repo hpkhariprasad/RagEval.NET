@@ -1,4 +1,3 @@
-using System.Text.Json;
 using RagEval.Judges;
 using RagEval.Models;
 using RagEval.Prompts;
@@ -11,8 +10,6 @@ namespace RagEval.Metrics;
 /// </summary>
 public sealed class FaithfulnessEvaluator : IMetricEvaluator
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
     /// <inheritdoc />
     public string MetricName => MetricNames.Faithfulness;
 
@@ -22,23 +19,14 @@ public sealed class FaithfulnessEvaluator : IMetricEvaluator
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(judge);
 
-        List<string> claims;
-        try
+        JudgeJsonResult<ClaimsResponse> extraction = await judge.CompleteJsonAsync<ClaimsResponse>(
+            string.Format(MetricPrompts.FaithfulnessClaimExtraction, input.Answer), ct).ConfigureAwait(false);
+        if (!extraction.Success)
         {
-            string extractionPrompt = string.Format(MetricPrompts.FaithfulnessClaimExtraction, input.Answer);
-            string extractionResponse = await judge.CompleteAsync(MetricPrompts.JsonOnlySystemPrompt, extractionPrompt, ct).ConfigureAwait(false);
-            ClaimsResponse? parsed = JsonSerializer.Deserialize<ClaimsResponse>(extractionResponse, JsonOptions);
-            claims = parsed?.Claims ?? [];
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            return new MetricEvaluationOutcome(null, $"Failed to parse claim extraction response: {ex.Message}");
+            return new MetricEvaluationOutcome(null, $"Failed to parse claim extraction response: {extraction.Error}");
         }
 
+        List<string> claims = extraction.Value!.Claims ?? [];
         if (claims.Count == 0)
         {
             return new MetricEvaluationOutcome(null, "No factual claims were extracted from the answer.");
@@ -52,33 +40,20 @@ public sealed class FaithfulnessEvaluator : IMetricEvaluator
         {
             ct.ThrowIfCancellationRequested();
 
-            try
+            JudgeJsonResult<ClaimVerificationResponse> verification = await judge.CompleteJsonAsync<ClaimVerificationResponse>(
+                string.Format(MetricPrompts.FaithfulnessClaimVerification, claim, context), ct).ConfigureAwait(false);
+            if (!verification.Success)
             {
-                string verificationPrompt = string.Format(MetricPrompts.FaithfulnessClaimVerification, claim, context);
-                string verificationResponse = await judge.CompleteAsync(MetricPrompts.JsonOnlySystemPrompt, verificationPrompt, ct).ConfigureAwait(false);
-                ClaimVerificationResponse? verification = JsonSerializer.Deserialize<ClaimVerificationResponse>(verificationResponse, JsonOptions);
-
-                if (verification is null)
-                {
-                    return new MetricEvaluationOutcome(null, $"Failed to parse claim verification response for claim: \"{claim}\".");
-                }
-
-                if (verification.Supported)
-                {
-                    supportedCount++;
-                }
-                else
-                {
-                    unsupportedClaims.Add($"\"{claim}\" ({verification.Reason})");
-                }
+                return new MetricEvaluationOutcome(null, $"Failed to parse claim verification response for claim \"{claim}\": {verification.Error}");
             }
-            catch (OperationCanceledException)
+
+            if (verification.Value!.Supported)
             {
-                throw;
+                supportedCount++;
             }
-            catch (Exception ex)
+            else
             {
-                return new MetricEvaluationOutcome(null, $"Failed to parse claim verification response for claim \"{claim}\": {ex.Message}");
+                unsupportedClaims.Add($"\"{claim}\" ({verification.Value.Reason})");
             }
         }
 
@@ -90,7 +65,7 @@ public sealed class FaithfulnessEvaluator : IMetricEvaluator
         return new MetricEvaluationOutcome(score, reasoning);
     }
 
-    private sealed record ClaimsResponse(List<string> Claims);
+    private sealed record ClaimsResponse(List<string>? Claims);
 
-    private sealed record ClaimVerificationResponse(bool Supported, string Reason);
+    private sealed record ClaimVerificationResponse(bool Supported, string? Reason);
 }
